@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DaF A2 – Kapitel 9: Ein Grund zum Feiern</title>
+  <style>
+    :root {
+      --paper-bg: #ede9dd;
+      --brand-blue: #0087c1;
+      --brand-blue-dark: #006b99;
+      --surface: rgba(255, 253, 249, 0.96);
+      --text: #222222;
+      --muted: #57534e;
+      --border: #d8d1c1;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --ok-border: #86efac;
+      --err: #b91c1c;
+      --err-bg: #fef2f2;
+      --err-border: #fca5a5;
+      --shadow: 0 10px 28px -6px rgba(45, 38, 26, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--paper-bg);
+      background-image: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, rgba(230,225,215,0.3) 100%);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px 80px 80px 80px;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Wasserzeichen (NUR in der Mitte, im Vordergrund) */
+    .watermark-mid {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90%;
+      max-width: 1000px;
+      height: 600px;
+      background-image: url('abs-logo.jpeg');
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      opacity: 0.03;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Vertikale Schrift und Linien */
+    .margin-rail-left, .margin-rail-right {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: stretch;
+      z-index: 15;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .margin-rail-text {
+      writing-mode: vertical-rl;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #000000;
+      white-space: nowrap;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .margin-rail-line {
+      width: 3px;
+      background-color: var(--brand-blue);
+      border-radius: 999px;
+    }
+
+    /* Links: Erst Schrift, dann Linie */
+    .margin-rail-left { left: 25px; }
+    .margin-rail-left .margin-rail-text {
+      transform: rotate(180deg);
+      margin-right: 8px;
+    }
+
+    /* Rechts: Erst Linie, dann Schrift */
+    .margin-rail-right { right: 25px; }
+    .margin-rail-right .margin-rail-text {
+      margin-left: 8px;
+    }
+
+    .book-shell {
+      max-width: 800px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 10;
+    }
+
+    .paper-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 2.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    /* Header */
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .logo-area { display: flex; align-items: center; gap: 1rem; }
+    .logo-area img { height: 60px; width: auto; object-fit: contain; }
+    
+    .title-area h1 { font-size: 1.3rem; margin: 0; color: #1e293b; }
+    .title-area .badge { display: inline-block; font-size: 0.75rem; font-weight: bold; background: rgba(0,135,193,0.1); color: var(--brand-blue-dark); padding: 2px 10px; border-radius: 99px; margin-bottom: 6px; border: 1px solid rgba(0,135,193,0.25); }
+    
+    .header-right { display: flex; align-items: center; gap: 15px; }
+    
+    .qr-container { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .qr-container img { width: 55px; height: 55px; border: 1px solid var(--border); border-radius: 8px; padding: 3px; background: white; object-fit: contain; }
+
+    .score-area { text-align: right; background: #f9f8f4; padding: 10px 20px; border-radius: 12px; border: 1px solid var(--border); }
+    .score-area .label { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); font-weight: bold; }
+    .score-area .val { font-size: 1.3rem; font-weight: 800; color: #1e293b; }
+    .score-area .val span.ok { color: var(--ok); }
+    .reset-btn { margin-top: 6px; background: white; border: 1px solid var(--border); padding: 4px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; width: 100%; font-weight: bold; color: var(--muted); transition: 0.2s; }
+    .reset-btn:hover { background: #f0f0f0; }
+
+    /* Rubriken Filter */
+    .categories { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem; }
+    .cat-btn { padding: 8px 16px; border-radius: 99px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: #f4f1e8; color: #1e293b; transition: 0.2s; }
+    .cat-btn:hover { background: #e6e0d1; }
+    .cat-btn.active { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+
+    /* Frage */
+    .question-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .q-num { font-size: 0.9rem; font-weight: bold; background: #1e293b; color: white; padding: 6px 12px; border-radius: 8px; }
+    .q-cat { font-size: 0.9rem; font-weight: bold; background: rgba(0,135,193,0.1); color: var(--brand-blue-dark); padding: 6px 12px; border-radius: 8px; }
+    
+    .q-text { font-size: 1.4rem; font-weight: 700; color: #1e293b; margin: 0 0 2rem 0; line-height: 1.4; }
+
+    /* Audio Box */
+    .audio-box { background: #f9f8f4; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 2rem; }
+    .audio-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .audio-btn { padding: 8px 16px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: white; color: #1e293b; transition: 0.2s; }
+    .audio-btn:hover { background: #f4f1e8; }
+    .audio-btn.primary { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+    .audio-btn.primary:hover { background: var(--brand-blue-dark); }
+    .transcript { margin-top: 12px; padding: 16px; background: white; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; white-space: pre-wrap; color: #333; display: none; }
+
+    /* Optionen */
+    .options { display: flex; flex-direction: column; gap: 12px; margin-bottom: 2rem; }
+    .opt-btn { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 12px; border: 1px solid var(--border); background: white; text-align: left; cursor: pointer; font-size: 1.05rem; color: #1e293b; transition: all 0.2s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--brand-blue); background: rgba(0,135,193,0.05); transform: translateX(4px); }
+    .opt-btn:disabled { cursor: default; }
+    .opt-letter { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: #f4f1e8; border: 1px solid var(--border); font-size: 1rem; font-weight: bold; flex-shrink: 0; }
+    
+    .opt-btn.correct { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); font-weight: bold; }
+    .opt-btn.correct .opt-letter { background: var(--ok); color: white; border-color: var(--ok); }
+    .opt-btn.wrong { background: var(--err-bg); border-color: var(--err-border); color: var(--err); }
+    .opt-btn.wrong .opt-letter { background: var(--err); color: white; border-color: var(--err); }
+    .opt-btn.disabled { opacity: 0.5; background: #f4f1e8; }
+
+    /* Feedback */
+    .feedback { padding: 20px; border-radius: 12px; font-size: 1rem; margin-bottom: 2rem; }
+    .feedback.ok { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok); }
+    .feedback.err { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err); }
+    .feedback .head { font-weight: bold; margin-bottom: 6px; font-size: 1.1rem; }
+    .feedback .desc { color: #333; }
+
+    /* Weiter Button */
+    .next-btn-container { display: flex; justify-content: flex-end; }
+    .btn-next { padding: 14px 40px; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; background: var(--brand-blue); color: white; border: none; transition: background 0.2s; display: none; }
+    .btn-next:hover { background: var(--brand-blue-dark); }
+
+    /* Footer (Adresse unten) */
+    .fixed-bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(237, 233, 221, 0.95);
+      backdrop-filter: blur(4px);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      z-index: 25;
+    }
+
+    /* Ergebnisse */
+    .result-screen { text-align: center; padding: 4rem 1rem; display: none; }
+    .result-screen h2 { font-size: 2.5rem; color: var(--brand-blue-dark); margin-bottom: 1rem; }
+    .result-screen p { font-size: 1.3rem; margin-bottom: 2rem; }
+    .result-screen .btn-next { display: inline-block; }
+
+    @media (max-width: 900px) {
+      body { padding: 10px 35px 80px 35px; }
+      .margin-rail-left { left: 5px; }
+      .margin-rail-right { right: 5px; }
+      .margin-rail-text { font-size: 0.55rem; }
+      .paper-card { padding: 1.5rem; }
+      .q-text { font-size: 1.2rem; }
+      .opt-btn { padding: 12px; font-size: 0.95rem; }
+      .logo-area img { height: 40px; }
+      .header-right { width: 100%; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Wasserzeichen (Nur Mitte, Vordergrund) -->
+  <div class="watermark-mid"></div>
+
+  <!-- Linke Seite: Erst Schrift, dann Linie -->
+  <div class="margin-rail-left" aria-hidden="true">
+    <span class="margin-rail-text">© ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra</span>
+    <span class="margin-rail-line"></span>
+  </div>
+
+  <!-- Rechte Seite: Erst Linie, dann Schrift -->
+  <div class="margin-rail-right" aria-hidden="true">
+    <span class="margin-rail-line"></span>
+    <span class="margin-rail-text">© ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra</span>
+  </div>
+
+  <div class="book-shell">
+    <!-- Header -->
+    <header class="paper-card" id="main-header">
+      <div class="header-top">
+        <div class="logo-area">
+          <img src="abs-logo.jpeg" alt="ABS Logo">
+          <div class="title-area">
+            <div class="badge">DaF kompakt neu A2 • Kapitel 9</div>
+            <h1>Ein Grund zum Feiern</h1>
+          </div>
+        </div>
+        
+        <div class="header-right">
+          <!-- QR Code oben links vom Punkte Feld -->
+          <div class="qr-container">
+            <a href="https://instagram.com/abs.sprachzentrum" target="_blank">
+              <img src="qr-code.png" alt="QR Code Instagram">
+            </a>
+          </div>
+          
+          <div class="score-area">
+            <div class="label">Punkte / Max.</div>
+            <div class="val"><span id="score-val" class="ok">0</span> / <span id="max-score-val">65</span></div>
+            <button id="reset-btn" class="reset-btn">Neu starten</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Rubriken Filter -->
+      <div id="category-tabs" class="categories"></div>
+    </header>
+
+    <!-- Fragen Container -->
+    <main id="quiz-container" class="paper-card">
+      <div id="question-view">
+        <div class="question-header">
+          <span class="q-num" id="q-num">Frage 1 / 65</span>
+          <span class="q-cat" id="q-cat">Kategorie</span>
+        </div>
+        
+        <h2 class="q-text" id="q-text">Frage Text...</h2>
+        
+        <div id="audio-container"></div>
+        
+        <div class="options" id="options-container"></div>
+        
+        <div id="feedback-container"></div>
+        
+        <div class="next-btn-container">
+          <button id="next-btn" class="btn-next">Weiter</button>
+        </div>
+      </div>
+
+      <!-- Ergebnis Ansicht -->
+      <div id="result-view" class="result-screen">
+        <h2>Quiz beendet!</h2>
+        <p>Du hast <strong id="final-score">0</strong> von <span id="final-max">65</span> Punkten erreicht.</p>
+        <button class="btn-next" onclick="location.reload()">Nochmal versuchen</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Footer (Adresse unten) -->
+  <div class="fixed-bottom-bar">
+    © ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra
+  </div>
+
+  <script>
+    const CATEGORIES = ["Alle Rubriken", "Hörverstehen", "Leseverstehen", "Grammatik", "Wortschatz", "Lückentext"];
+
+    const QUESTIONS = [
+      // --- HÖRVERSTEHEN (10 Fragen) ---
+      { id: 1, category: "Hörverstehen", prompt: "Hören Sie den Anfang des Gesprächs. Was möchte Nele machen?", audioText: "Nele: Hallo Marco, ich möchte die Radiosendung 'Hörergrüße' hören. Die kommt gleich.", transcript: "Nele: Hallo Marco, ich möchte die Radiosendung 'Hörergrüße' hören. Die kommt gleich.", options: ["Sie möchte ihre Schulfreundin anrufen.", "Sie möchte die Radiosendung hören.", "Sie möchte ins Kino gehen.", "Sie möchte schlafen."], correctIndex: 1, explanation: "Nele sagt: „Ich möchte die Radiosendung 'Hörergrüße' hören.“" },
+      { id: 2, category: "Hörverstehen", prompt: "Warum gratuliert man Sophia und Nils in der Radiosendung?", audioText: "Radio: Wir gratulieren Sophia und Nils ganz herzlich zum Master! Sie haben ihr Studium erfolgreich abgeschlossen.", transcript: "Radio: Wir gratulieren Sophia und Nils ganz herzlich zum Master! Sie haben ihr Studium erfolgreich abgeschlossen.", options: ["Weil sie Geburtstag haben.", "Weil sie heiraten.", "Weil sie den Master gemacht haben.", "Weil sie eine neue Arbeit haben."], correctIndex: 2, explanation: "Der Sprecher sagt: „Sie haben ihr Studium erfolgreich abgeschlossen“ (Master)." },
+      { id: 3, category: "Hörverstehen", prompt: "Was hat Nele gehört?", audioText: "Nele: Liebe Sophia, ich habe es auf Radio Südstadt gehört: Du hast es geschafft. Ich gratuliere dir ganz herzlich zum Master.", transcript: "Nele: Liebe Sophia, ich habe es auf Radio Südstadt gehört: Du hast es geschafft. Ich gratuliere dir ganz herzlich zum Master.", options: ["Dass Sophia geheiratet hat.", "Dass Sophia den Master bestanden hat.", "Dass Sophia Geburtstag hat.", "Dass Sophia umzieht."], correctIndex: 1, explanation: "Nele schreibt in der SMS: „Du hast es geschafft. Ich gratuliere dir ganz herzlich zum Master.“" },
+      { id: 4, category: "Hörverstehen", prompt: "Warum sagt Marco für die Party ab?", audioText: "Nele: Marco muss leider absagen, denn seine Mutter wird am Samstag 60.", transcript: "Nele: Aber Marco muss leider absagen, denn seine Mutter wird am Samstag 60.", options: ["Weil er krank ist.", "Weil er arbeiten muss.", "Weil seine Mutter 60 wird.", "Weil er keine Lust hat."], correctIndex: 2, explanation: "Nele schreibt: „... denn seine Mutter wird am Samstag 60.“" },
+      { id: 5, category: "Hörverstehen", prompt: "Wann findet die offizielle Abschlussfeier in der Uni statt?", audioText: "Sophia: Aber vor 19 Uhr. Morgen Abend ist die offizielle Abschlussfeier in der Uni.", transcript: "Sophia: Aber vor 19 Uhr. Morgen Abend ist die offizielle Abschlussfeier in der Uni.", options: ["Am Samstag um 20 Uhr", "Morgen Abend vor 19 Uhr", "Übermorgen um 18 Uhr", "Am Wochenende"], correctIndex: 1, explanation: "Sophia schreibt: „Morgen Abend ist die offizielle Abschlussfeier in der Uni. [Aber vor 19 Uhr]“" },
+      { id: 6, category: "Hörverstehen", prompt: "Was schlägt Sophia für das Essen vor?", audioText: "Sophia: Sollen wir ein Buffet machen? Etwas Warmes und etwas Kaltes?", transcript: "Sophia: Sollen wir ein Buffet machen? Etwas Warmes und etwas Kaltes?", options: ["Nur warme Gerichte", "Nur Kuchen", "Ein Buffet mit etwas Warmem und etwas Kaltem", "Nur Suppe"], correctIndex: 2, explanation: "Sophia schlägt vor: „Sollen wir ein Buffet machen? Etwas Warmes und etwas Kaltes?“" },
+      { id: 7, category: "Hörverstehen", prompt: "Was leiht Nele Sophia?", audioText: "Nele: Ich kann dir Suppenteller leihen.", transcript: "Nele: Ich kann dir Suppenteller leihen.", options: ["Einen Topf", "Besteck", "Suppenteller", "Ein Tablett"], correctIndex: 2, explanation: "Nele sagt: „Ich kann dir Suppenteller leihen.“" },
+      { id: 8, category: "Hörverstehen", prompt: "Was fehlt Sophia an Besteck?", audioText: "Sophia: Ich habe nicht genug Besteck.", transcript: "Sophia: Ich habe nicht genug Besteck.", options: ["Sie hat zu viel Besteck.", "Sie hat kein Besteck.", "Sie hat nicht genug Besteck.", "Sie hat nur Plastikbesteck."], correctIndex: 2, explanation: "Sophia sagt: „Ich habe nicht genug Besteck.“" },
+      { id: 9, category: "Hörverstehen", prompt: "Wer leiht Nils einen Topf?", audioText: "Nils: Sven leiht mir einen Topf.", transcript: "Nils: Sven leiht mir einen Topf.", options: ["Nele", "Sophia", "Marco", "Sven"], correctIndex: 3, explanation: "Nils sagt: „Sven leiht mir einen Topf.“" },
+      { id: 10, category: "Hörverstehen", prompt: "Was möchte Nele zur Party mitbringen?", audioText: "Nele: Ich kann dir auch beim Kochen helfen. Ich rufe dich morgen an.", transcript: "Nele: Eine Matratze habe ich. Brauchst du noch etwas für die Party? Ich kann dir auch beim Kochen helfen. Ich rufe dich morgen an.", options: ["Eine Matratze und Hilfe beim Kochen", "Nur Getränke", "Einen Kuchen", "Nichts"], correctIndex: 0, explanation: "Nele schreibt: „Eine Matratze habe ich... Ich kann dir auch beim Kochen helfen.“" },
+
+      // --- LESEVERSTEHEN (15 Fragen) ---
+      { id: 11, category: "Leseverstehen", prompt: "Lesen Sie den Text über die Abschlussfeiern. Was trugen die Professoren im Mittelalter?", options: ["Einen dunklen Anzug", "Einen schwarzen Talar", "Ein schickes Kleid", "Eine Jeans"], correctIndex: 1, explanation: "Im Text steht: „Mit einem schwarzen Talar haben die Professoren im Mittelalter unterrichtet...“" },
+      { id: 12, category: "Leseverstehen", prompt: "Was ist ein „Talar“?", options: ["Ein langes, feierliches Gewand", "Eine Mütze", "Ein Anzug", "Ein Schmuckstück"], correctIndex: 0, explanation: "Ein Talar ist ein langes, meist schwarzes Gewand, das oft von Richtern oder früher von Professoren getragen wurde." },
+      { id: 13, category: "Leseverstehen", prompt: "Was ist ein „Barett“?", options: ["Ein flacher Hut / eine Kopfbedeckung", "Ein Schal", "Ein Gürtel", "Ein Mantel"], correctIndex: 0, explanation: "Ein Barett ist eine flache, runde Kopfbedeckung, die zu feierlichen Anlässen getragen wird." },
+      { id: 14, category: "Leseverstehen", prompt: "Gegen was haben die Studenten 1968 protestiert?", options: ["Gegen die Mensa", "Gegen den Talar der Professoren", "Gegen die Prüfungen", "Gegen die Uni-Gebühren"], correctIndex: 1, explanation: "Im Text steht: „... haben die Studenten gegen konservative Professoren mit dem Spruch 'Unter den Talaren Muff von tausend Jahren' protestiert.“" },
+      { id: 15, category: "Leseverstehen", prompt: "Was haben Johanna und Lilian für das Abschiedsfoto getragen?", options: ["Ein schwarzes Barett", "Einen schwarzen Talar", "Eine Jeans", "Ein T-Shirt"], correctIndex: 0, explanation: "Im Text steht: „Auch Johanna und Lilian haben mit einem schwarzen Barett für das Abschiedsfoto posiert.“" },
+      { id: 16, category: "Leseverstehen", prompt: "Was macht man laut Text typischerweise zu Ostern?", options: ["Man stellt einen Baum auf.", "Man versteckt bunte Eier.", "Man macht einen Erntezug.", "Man isst Gänsebraten."], correctIndex: 1, explanation: "Im Text steht: „Heute versteckt man bunte Hühner- oder Schokoladeneier im Garten oder im Haus.“" },
+      { id: 17, category: "Leseverstehen", prompt: "Was feiert man an Erntedank?", options: ["Die Auferstehung Jesu", "Die Geburt Jesu", "Die gute Ernte", "Den Studienabschluss"], correctIndex: 2, explanation: "Im Text steht: „Man feiert es im Herbst nach der Ernte, denn man will Gott für die gute Ernte danken.“" },
+      { id: 18, category: "Leseverstehen", prompt: "Was isst man in einigen Familien am Heiligen Abend (24. Dezember)?", options: ["Nur Suppe", "Gänsebraten oder Kartoffelsalat mit Würstchen", "Pizza", "Nur Kuchen"], correctIndex: 1, explanation: "Im Text steht: „In einigen Familien gibt es am Heiligen Abend ein richtiges Festessen mit Gänsebraten. In anderen Familien isst man nur Kartoffelsalat mit Würstchen.“" },
+      { id: 19, category: "Leseverstehen", prompt: "Was ist der typische Brauch zu Weihnachten?", options: ["Einen Erntezug machen", "Eier verstecken", "Einen Weihnachtsbaum aufstellen und schmücken", "Ein Picknick machen"], correctIndex: 2, explanation: "Im Text steht: „... stellt einen Weihnachtsbaum auf und schmückt ihn mit Kerzen, bunten Kugeln und Sternen...“" },
+      { id: 20, category: "Leseverstehen", prompt: "Wo hat das Erntedankfest eine besondere Tradition?", options: ["In der Stadt", "Auf dem Land", "Am Meer", "Im Ausland"], correctIndex: 1, explanation: "Im Text steht: „Auf dem Land ist dieses Fest auch heute noch sehr wichtig.“" },
+      { id: 21, category: "Leseverstehen", prompt: "Was ist ein „Erntezug“?", options: ["Ein Zug, der Gemüse transportiert.", "Geschmückte Wagen, die durch das Dorf fahren.", "Ein Festumzug der Studenten.", "Ein Zug nach Berlin."], correctIndex: 1, explanation: "Im Text steht: „Man dekoriert Wagen mit Blumen, Obst und Gemüse und fährt mit ihnen durch die Dörfer.“" },
+      { id: 22, category: "Leseverstehen", prompt: "Was symbolisiert der Frühling im Kontext von Ostern?", options: ["Das Ende des Jahres", "Den Neubeginn von Leben", "Die Ernte", "Die Prüfungszeit"], correctIndex: 1, explanation: "Im Text steht: „Der Frühling symbolisiert 'Neubeginn von Leben'...“" },
+      { id: 23, category: "Leseverstehen", prompt: "Wer bringt laut Text die Geschenke zu Weihnachten (für kleine Kinder)?", options: ["Der Osterhase", "Der Weihnachtsmann oder das Christkind", "Die Eltern", "Der Professor"], correctIndex: 1, explanation: "Im Text steht: „Kleine Kinder glauben, die Geschenke bringt der Weihnachtsmann oder das Christkind.“" },
+      { id: 24, category: "Leseverstehen", prompt: "Was schreibt Nele in ihrer SMS an Sophia als Zusage?", options: ["Sie kann nicht kommen.", "Sie kommt gern, aber Marco muss absagen.", "Sie kommt gar nicht.", "Sie hat keine Zeit."], correctIndex: 1, explanation: "Nele schreibt: „Ich komme gern. Aber Marco muss leider absagen...“" },
+      { id: 25, category: "Leseverstehen", prompt: "Was ist eine „Matratze“?", options: ["Ein Kissen", "Eine Decke", "Das Polster für ein Bett", "Ein Schrank"], correctIndex: 2, explanation: "Eine Matratze ist die weiche Unterlage, auf der man im Bett schläft." },
+
+      // --- GRAMMATIK (20 Fragen) ---
+      { id: 26, category: "Grammatik", prompt: "Personalpronomen: „Ich gratuliere ___ zum Geburtstag.“ (du)", options: ["dich", "dir", "du", "dein"], correctIndex: 1, explanation: "Das Verb „gratulieren“ verlangt den Dativ. Dativ von „du“ ist „dir“." },
+      { id: 27, category: "Grammatik", prompt: "Personalpronomen: „Marco ruft ___ an.“ (er)", options: ["ihm", "ihn", "er", "sein"], correctIndex: 1, explanation: "Das Verb „anrufen“ verlangt den Akkusativ. Akkusativ von „er“ ist „ihn“." },
+      { id: 28, category: "Grammatik", prompt: "Personalpronomen: „Die Freunde gratulieren ___ zum Examen.“ (sie / Plural)", options: ["ihnen", "sie", "ihr", "euch"], correctIndex: 0, explanation: "Das Verb „gratulieren“ verlangt den Dativ. Dativ von „sie“ (Plural) ist „ihnen“." },
+      { id: 29, category: "Grammatik", prompt: "Personalpronomen: „Ich danke ___ für die Einladung.“ (Sie / formell)", options: ["Ihnen", "Sie", "dir", "euch"], correctIndex: 0, explanation: "Das Verb „danken“ verlangt den Dativ. Formell: „Ihnen“." },
+      { id: 30, category: "Grammatik", prompt: "Personalpronomen: „Kannst du ___ helfen?“ (ich)", options: ["mich", "mir", "ich", "mein"], correctIndex: 1, explanation: "Das Verb „helfen“ verlangt den Dativ. Dativ von „ich“ ist „mir“." },
+      { id: 31, category: "Grammatik", prompt: "Adjektivdeklination: „Das ist ein ___ Anzug.“ (teuer)", options: ["teuerer", "teurer", "teure", "teures"], correctIndex: 1, explanation: "Maskulin, Nominativ, nach „ein“: Endung -er. Da „teuer“ auf -er endet, fällt das „e“ weg: ein teurer Anzug." },
+      { id: 32, category: "Grammatik", prompt: "Adjektivdeklination: „Sie trägt ein ___ Kleid.“ (festlich)", options: ["festliches", "festlicher", "festliche", "festlichen"], correctIndex: 0, explanation: "Neutrum, Akkusativ, nach „ein“: Endung -es (ein festliches Kleid)." },
+      { id: 33, category: "Grammatik", prompt: "Adjektivdeklination: „Das ist eine ___ Party.“ (groß)", options: ["großer", "großes", "große", "großen"], correctIndex: 2, explanation: "Feminin, Nominativ, nach „eine“: Endung -e (eine große Party)." },
+      { id: 34, category: "Grammatik", prompt: "Adjektivdeklination: „Wir haben keinen ___ Talar.“ (schwarz)", options: ["schwarzer", "schwarzen", "schwarze", "schwarzes"], correctIndex: 1, explanation: "Maskulin, Akkusativ, nach „keinen“: Endung -en (keinen schwarzen Talar)." },
+      { id: 35, category: "Grammatik", prompt: "Adjektivdeklination: „Mit einem ___ Barett posieren.“ (schwarz)", options: ["schwarzes", "schwarzen", "schwarzem", "schwarzer"], correctIndex: 2, explanation: "Neutrum, Dativ, nach „einem“: Endung -em (mit einem schwarzen Barett)." },
+      { id: 36, category: "Grammatik", prompt: "Vorschläge machen: „___ wir ein Buffet machen?“", options: ["Sollen", "Wollen", "Müssen", "Können"], correctIndex: 0, explanation: "Typische Formel für einen Vorschlag: „Sollen wir...?“" },
+      { id: 37, category: "Grammatik", prompt: "Vorschläge machen: „Ich ___ vor, wir kochen etwas Marokkanisches.“", options: ["schlage", "mache", "denke", "sage"], correctIndex: 0, explanation: "Feste Wendung: „Ich schlage vor, wir...“" },
+      { id: 38, category: "Grammatik", prompt: "Zustimmung zu einem Vorschlag: Welche Antwort passt?", options: ["Das geht doch nicht!", "Das finde ich nicht so gut.", "Das ist eine gute Idee.", "Ich habe einen anderen Vorschlag."], correctIndex: 2, explanation: "„Das ist eine gute Idee“ ist eine Zustimmung." },
+      { id: 39, category: "Grammatik", prompt: "Ablehnung eines Vorschlags: Welche Antwort passt?", options: ["Das ist eine gute Idee.", "Das finde ich gut.", "Das können wir machen.", "Das finde ich nicht so gut."], correctIndex: 3, explanation: "„Das finde ich nicht so gut“ ist eine höfliche Ablehnung." },
+      { id: 40, category: "Grammatik", prompt: "Personalpronomen: „Wie geht es ___?“ (ihr)", options: ["euch", "sie", "dir", "ihnen"], correctIndex: 0, explanation: "Dativ von „ihr“ ist „euch“ (Wie geht es euch?)." },
+      { id: 41, category: "Grammatik", prompt: "Personalpronomen: „Ich sehe ___ morgen.“ (du)", options: ["dir", "dich", "du", "dein"], correctIndex: 1, explanation: "Das Verb „sehen“ verlangt den Akkusativ. Akkusativ von „du“ ist „dich“." },
+      { id: 42, category: "Grammatik", prompt: "Personalpronomen: „Die Blumen sind für ___ .“ (sie / Singular)", options: ["ihr", "sie", "ihr", "sich"], correctIndex: 1, explanation: "„für“ verlangt den Akkusativ. Akkusativ von „sie“ (Singular) ist „sie“." },
+      { id: 43, category: "Grammatik", prompt: "Adjektivdeklination: „Das sind meine ___ Kollegen.“ (männlich)", options: ["männlicher", "männlichen", "männliche", "männlichem"], correctIndex: 2, explanation: "Plural, Nominativ, nach „meine“: Endung -en (meine männlichen Kollegen)." },
+      { id: 44, category: "Grammatik", prompt: "Adjektivdeklination: „Ich trage ein ___ Hemd.“ (bunt)", options: ["buntes", "bunter", "bunte", "bunten"], correctIndex: 0, explanation: "Neutrum, Akkusativ, nach „ein“: Endung -es (ein buntes Hemd)." },
+      { id: 45, category: "Grammatik", prompt: "Personalpronomen: „Kannst du ___ das Buch geben?“ (ich)", options: ["mich", "mir", "ich", "mein"], correctIndex: 1, explanation: "Das Verb „geben“ verlangt den Dativ für die Person (mir)." },
+
+      // --- WORTSCHATZ (12 Fragen) ---
+      { id: 46, category: "Wortschatz", prompt: "Was feiert man bei einer „Hochzeit“?", options: ["Den Geburtstag", "Die Eheschließung", "Den Studienabschluss", "Weihnachten"], correctIndex: 1, explanation: "Bei einer Hochzeit feiert man die Heirat zweier Menschen." },
+      { id: 47, category: "Wortschatz", prompt: "Was ist ein „Studienabschluss“?", options: ["Der Anfang des Studiums", "Das Ende des Studiums (z.B. Bachelor, Master)", "Ein Urlaubssemester", "Ein Praktikum"], correctIndex: 1, explanation: "Der Studienabschluss ist der Abschluss (das Examen), wenn man das Studium beendet." },
+      { id: 48, category: "Wortschatz", prompt: "Was ist ein „Talar“?", options: ["Ein festliches Kleid", "Ein langes, feierliches Gewand (z.B. für Professoren)", "Ein Anzug", "Eine Hose"], correctIndex: 1, explanation: "Ein Talar ist ein traditionelles, langes Gewand." },
+      { id: 49, category: "Wortschatz", prompt: "Was ist ein „Barett“?", options: ["Ein flacher Hut / eine Kopfbedeckung", "Ein Schal", "Ein Gürtel", "Ein Mantel"], correctIndex: 0, explanation: "Ein Barett ist eine flache Kopfbedeckung, die zu Abschlussfeiern getragen wird." },
+      { id: 50, category: "Wortschatz", prompt: "Was bedeutet „gratulieren“?", options: ["Jemandem zu einem Erfolg / Ereignis Glückwünsche aussprechen", "Jemandem helfen", "Jemanden anrufen", "Jemanden einladen"], correctIndex: 0, explanation: "Man gratuliert jemandem z.B. zum Geburtstag oder zum Examen." },
+      { id: 51, category: "Wortschatz", prompt: "Was ist eine „Zusage“?", options: ["Eine Ablehnung", "Eine positive Antwort / ein Ja", "Eine Frage", "Eine Einladung"], correctIndex: 1, explanation: "Eine Zusage bedeutet, dass man etwas zusagt (z.B. „Ich komme gern“)." },
+      { id: 52, category: "Wortschatz", prompt: "Was ist eine „Absage“?", options: ["Eine positive Antwort", "Eine Ablehnung / ein Nein", "Eine Einladung", "Ein Geschenk"], correctIndex: 1, explanation: "Eine Absage bedeutet, dass man etwas absagt (z.B. „Ich kann leider nicht kommen“)." },
+      { id: 53, category: "Wortschatz", prompt: "Was ist ein „Buffet“?", options: ["Ein festes Menü", "Ein Tisch, auf dem Speisen zur Selbstbedienung stehen", "Ein Getränk", "Ein Nachtisch"], correctIndex: 1, explanation: "Bei einem Buffet bedient man sich selbst von einem reich gedeckten Tisch." },
+      { id: 54, category: "Wortschatz", prompt: "Was ist „Besteck“?", options: ["Teller und Tassen", "Messer, Gabel und Löffel", "Töpfe und Pfannen", "Gläser"], correctIndex: 1, explanation: "Besteck sind die Werkzeuge zum Essen: Messer, Gabel, Löffel." },
+      { id: 55, category: "Wortschatz", prompt: "Was ist „Geschirr“?", options: ["Teller, Tassen und Schüsseln", "Messer und Gabeln", "Lebensmittel", "Kleidung"], correctIndex: 0, explanation: "Geschirr umfasst alles, worin oder worauf man Essen serviert (Teller, Tassen etc.)." },
+      { id: 56, category: "Wortschatz", prompt: "Was feiert man an „Ostern“?", options: ["Die Geburt Jesu", "Die Auferstehung Jesu", "Die Ernte", "Den Studienabschluss"], correctIndex: 1, explanation: "Ostern ist das christliche Fest der Auferstehung Jesu Christi." },
+      { id: 57, category: "Wortschatz", prompt: "Was feiert man an „Weihnachten“?", options: ["Die Auferstehung Jesu", "Die Geburt Jesu", "Die Ernte", "Den Geburtstag"], correctIndex: 1, explanation: "Weihnachten feiert die Geburt Jesu Christi (24.-26. Dezember)." },
+
+      // --- LÜCKENTEXT (8 Fragen) ---
+      { id: 58, category: "Lückentext", prompt: "Ergänzen Sie das Dativpronomen: „Ich gratuliere ___ ganz herzlich.“ (du)", options: ["dir", "dich", "du", "dein"], correctIndex: 0, explanation: "„gratulieren“ + Dativ: Ich gratuliere dir." },
+      { id: 59, category: "Lückentext", prompt: "Ergänzen Sie das Akkusativpronomen: „Marco ruft ___ an.“ (er)", options: ["ihm", "ihn", "er", "sein"], correctIndex: 1, explanation: "„anrufen“ + Akkusativ: Marco ruft ihn an." },
+      { id: 60, category: "Lückentext", prompt: "Ergänzen Sie die Adjektivendung: „Das ist ein neu___ Trend.“", options: ["er", "e", "es", "en"], correctIndex: 0, explanation: "Maskulin, Nominativ, nach „ein“: ein neuer Trend." },
+      { id: 61, category: "Lückentext", prompt: "Ergänzen Sie die Adjektivendung: „Ich trage ein festlich___ Kleid.“", options: ["es", "er", "e", "en"], correctIndex: 0, explanation: "Neutrum, Akkusativ, nach „ein“: ein festliches Kleid." },
+      { id: 62, category: "Lückentext", prompt: "Ergänzen Sie den Vorschlag: „___ wir nicht zusammen kochen?“", options: ["Sollen", "Wollen", "Müssen", "Dürfen"], correctIndex: 0, explanation: "Typischer Vorschlag: „Sollen wir nicht...?“" },
+      { id: 63, category: "Lückentext", prompt: "Ergänzen Sie die Präposition: „Ich gratuliere dir ___ Master.“", options: ["zum", "zur", "für", "auf"], correctIndex: 0, explanation: "„zum“ (zu + dem) Master gratulieren." },
+      { id: 64, category: "Lückentext", prompt: "Ergänzen Sie das Personalpronomen (Dativ): „Wie geht es ___ ?“ (Sie / formell)", options: ["Ihnen", "Sie", "dir", "euch"], correctIndex: 0, explanation: "Formell: Wie geht es Ihnen?" },
+      { id: 65, category: "Lückentext", prompt: "Ergänzen Sie das Personalpronomen (Akkusativ): „Ich sehe ___ morgen.“ (du)", options: ["dich", "dir", "du", "dein"], correctIndex: 0, explanation: "„sehen“ + Akkusativ: Ich sehe dich." }
+    ];
+
+    let activeCategory = "Alle Rubriken";
+    let filteredQuestions = [...QUESTIONS];
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const categoryTabsEl = document.getElementById("category-tabs");
+    const qNumEl = document.getElementById("q-num");
+    const qCatEl = document.getElementById("q-cat");
+    const qTextEl = document.getElementById("q-text");
+    const optionsContainer = document.getElementById("options-container");
+    const feedbackContainer = document.getElementById("feedback-container");
+    const nextBtn = document.getElementById("next-btn");
+    const audioContainer = document.getElementById("audio-container");
+    const scoreValEl = document.getElementById("score-val");
+    const maxScoreValEl = document.getElementById("max-score-val");
+    const questionView = document.getElementById("question-view");
+    const resultView = document.getElementById("result-view");
+    const finalScoreEl = document.getElementById("final-score");
+    const finalMaxEl = document.getElementById("final-max");
+
+    function renderCategories() {
+      categoryTabsEl.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const count = cat === "Alle Rubriken" ? QUESTIONS.length : QUESTIONS.filter(q => q.category === cat).length;
+        const btn = document.createElement("button");
+        btn.className = "cat-btn " + (activeCategory === cat ? "active" : "");
+        btn.textContent = `${cat} (${count})`;
+        btn.onclick = () => {
+          activeCategory = cat;
+          filterQuestions();
+          renderCategories();
+        };
+        categoryTabsEl.appendChild(btn);
+      });
+    }
+
+    function filterQuestions() {
+      if (activeCategory === "Alle Rubriken") {
+        filteredQuestions = [...QUESTIONS];
+      } else {
+        filteredQuestions = QUESTIONS.filter(q => q.category === activeCategory);
+      }
+      currentIndex = 0;
+      score = 0;
+      scoreValEl.textContent = "0";
+      maxScoreValEl.textContent = filteredQuestions.length;
+      renderQuestion();
+    }
+
+    function stopSpeech() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function playAudio(text) {
+      if (!("speechSynthesis" in window)) return;
+      stopSpeech();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "de-DE";
+      utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function renderQuestion() {
+      if (currentIndex >= filteredQuestions.length) {
+        showResult();
+        return;
+      }
+
+      answered = false;
+      const q = filteredQuestions[currentIndex];
+
+      qNumEl.textContent = `Frage ${currentIndex + 1} / ${filteredQuestions.length}`;
+      qCatEl.textContent = q.category;
+      qTextEl.textContent = q.prompt;
+
+      audioContainer.innerHTML = "";
+      if (q.audioText && q.transcript) {
+        const audioBox = document.createElement("div");
+        audioBox.className = "audio-box";
+        
+        const ctrl = document.createElement("div");
+        ctrl.className = "audio-controls";
+        
+        const listenBtn = document.createElement("button");
+        listenBtn.className = "audio-btn primary";
+        listenBtn.textContent = "Hören";
+        listenBtn.onclick = () => playAudio(q.audioText);
+        
+        const transBtn = document.createElement("button");
+        transBtn.className = "audio-btn";
+        transBtn.textContent = "Transkript anzeigen";
+        
+        const transDiv = document.createElement("div");
+        transDiv.className = "transcript";
+        transDiv.textContent = q.transcript;
+        
+        transBtn.onclick = () => {
+          if (transDiv.style.display === "none" || transDiv.style.display === "") {
+            transDiv.style.display = "block";
+            transBtn.textContent = "Transkript ausblenden";
+          } else {
+            transDiv.style.display = "none";
+            transBtn.textContent = "Transkript anzeigen";
+          }
+        };
+
+        ctrl.appendChild(listenBtn);
+        ctrl.appendChild(transBtn);
+        audioBox.appendChild(ctrl);
+        audioBox.appendChild(transDiv);
+        audioContainer.appendChild(audioBox);
+      }
+
+      optionsContainer.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+      
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+        btn.onclick = () => checkAnswer(i);
+        optionsContainer.appendChild(btn);
+      });
+
+      feedbackContainer.innerHTML = "";
+      nextBtn.style.display = "none";
+      questionView.style.display = "block";
+      resultView.style.display = "none";
+    }
+
+    function checkAnswer(selectedIndex) {
+      if (answered) return;
+      answered = true;
+      
+      const q = filteredQuestions[currentIndex];
+      const allBtns = optionsContainer.querySelectorAll(".opt-btn");
+      const letters = ["A", "B", "C", "D"];
+      
+      allBtns.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === q.correctIndex) {
+          btn.classList.add("correct");
+        } else if (i === selectedIndex && selectedIndex !== q.correctIndex) {
+          btn.classList.add("wrong");
+        } else {
+          btn.classList.add("disabled");
+        }
+      });
+
+      const isCorrect = selectedIndex === q.correctIndex;
+      if (isCorrect) {
+        score++;
+        scoreValEl.textContent = score;
+      }
+
+      const fb = document.createElement("div");
+      fb.className = "feedback " + (isCorrect ? "ok" : "err");
+      fb.innerHTML = `
+        <div class="head">${isCorrect ? "Richtig gelöst! (+1 Punkt)" : `Nicht ganz – richtig ist ${letters[q.correctIndex]}: „${q.options[q.correctIndex]}“.`}</div>
+        <div class="desc">${q.explanation}</div>
+      `;
+      feedbackContainer.appendChild(fb);
+
+      nextBtn.style.display = "inline-block";
+    }
+
+    function nextQuestion() {
+      stopSpeech();
+      currentIndex++;
+      if (currentIndex < filteredQuestions.length) {
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      questionView.style.display = "none";
+      resultView.style.display = "block";
+      finalScoreEl.textContent = score;
+      finalMaxEl.textContent = filteredQuestions.length;
+    }
+
+    function restartQuiz() {
+      stopSpeech();
+      currentIndex = 0;
+      score = 0;
+      scoreValEl.textContent = "0";
+      maxScoreValEl.textContent = filteredQuestions.length;
+      questionView.style.display = "block";
+      resultView.style.display = "none";
+      renderQuestion();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    nextBtn.onclick = nextQuestion;
+    document.getElementById("reset-btn").onclick = restartQuiz;
+
+    // Initial starten
+    renderCategories();
+    renderQuestion();
+  </script>
+</body>
+</html>
